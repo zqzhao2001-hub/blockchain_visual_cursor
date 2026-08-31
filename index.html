@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTC & ETH 公链运行可视化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 220px;
+            background: #12122a;
+            padding: 20px;
+            border-right: 1px solid #2a2a4a;
+        }
+
+        .sidebar h1 {
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #fff;
+        }
+
+        .nav-group {
+            margin-bottom: 25px;
+        }
+
+        .nav-group h3 {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-item {
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .nav-item:hover {
+            background: #1a1a3a;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, #f7931a 0%, #ffb347 100%);
+            color: #000;
+            font-weight: 600;
+        }
+
+        .nav-item.active.eth {
+            background: linear-gradient(135deg, #627eea 0%, #8fa8f8 100%);
+        }
+
+        /* 主内容区 */
+        .main {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 28px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #f7931a, #ffb347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-title.eth-title {
+            background: linear-gradient(135deg, #627eea, #8fa8f8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-desc {
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        /* 可视化画布 */
+        .visual-container {
+            background: #12122a;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid #2a2a4a;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .visual-title {
+            font-size: 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .visual-title span {
+            width: 8px;
+            height: 8px;
+            background: #f7931a;
+            border-radius: 50%;
+        }
+
+        .visual-title.eth span {
+            background: #627eea;
+        }
+
+        /* 区块链可视化 */
+        .blockchain-visual {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 20px 0;
+        }
+
+        .block {
+            min-width: 140px;
+            background: linear-gradient(180deg, #1a1a3a 0%, #12122a 100%);
+            border: 2px solid #f7931a;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .block.eth-block {
+            border-color: #627eea;
+        }
+
+        .block:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(247, 147, 26, 0.3);
+        }
+
+        .block.eth-block:hover {
+            box-shadow: 0 10px 30px rgba(98, 126, 234, 0.3);
+        }
+
+        .block-header {
+            font-size: 12px;
+            color: #f7931a;
+            margin-bottom: 8px;
+        }
+
+        .block.eth-block .block-header {
+            color: #627eea;
+        }
+
+        .block-number {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .block-info {
+            font-size: 11px;
+            color: #888;
+            line-height: 1.6;
+        }
+
+        .block-arrow {
+            color: #f7931a;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .block-arrow.eth {
+            color: #627eea;
+        }
+
+        /* 交易流程图 */
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background: #1a1a3a;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+
+        .flow-step:hover {
+            border-left-color: #f7931a;
+            transform: translateX(5px);
+        }
+
+        .flow-step.eth:hover {
+            border-left-color: #627eea;
+        }
+
+        .flow-step.active {
+            border-left-color: #f7931a;
+            background: #1f1f4a;
+        }
+
+        .flow-step.eth.active {
+            border-left-color: #627eea;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #f7931a 0%, #ffb347 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #000;
+            flex-shrink: 0;
+        }
+
+        .flow-step.eth .step-number {
+            background: linear-gradient(135deg, #627eea 0%, #8fa8f8 100%);
+        }
+
+        .step-content h4 {
+            margin-bottom: 5px;
+            font-size: 15px;
+        }
+
+        .step-content p {
+            color: #888;
+            font-size: 13px;
+        }
+
+        /* 网络拓扑 */
+        .network-canvas {
+            width: 100%;
+            height: 400px;
+            position: relative;
+        }
+
+        .network-canvas canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 详情弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #12122a;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid #2a2a4a;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            background: #2a2a4a;
+            border: none;
+            border-radius: 50%;
+            color: #fff;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .modal-body {
+            color: #ccc;
+            line-height: 1.8;
+        }
+
+        .modal-body h4 {
+            color: #f7931a;
+            margin: 15px 0 10px;
+        }
+
+        .modal-body.eth h4 {
+            color: #627eea;
+        }
+
+        .modal-body code {
+            background: #1a1a3a;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .modal-body pre {
+            background: #1a1a3a;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+
+        /* UTXO模型 */
+        .utxo-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            padding: 30px;
+            flex-wrap: wrap;
+        }
+
+        .utxo-box {
+            background: #1a1a3a;
+            border: 2px solid #f7931a;
+            border-radius: 12px;
+            padding: 20px;
+            min-width: 150px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .utxo-box:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(247, 147, 26, 0.3);
+        }
+
+        .utxo-box.input {
+            border-color: #e74c3c;
+        }
+
+        .utxo-box.output {
+            border-color: #2ecc71;
+        }
+
+        .utxo-label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .utxo-value {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .utxo-arrow {
+            font-size: 30px;
+            color: #f7931a;
+        }
+
+        /* 账户模型 */
+        .account-model {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .account-card {
+            background: linear-gradient(180deg, #1a1a3a 0%, #12122a 100%);
+            border: 2px solid #627eea;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .account-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(98, 126, 234, 0.3);
+        }
+
+        .account-card.contract {
+            border-color: #9b59b6;
+        }
+
+        .account-type {
+            font-size: 12px;
+            color: #627eea;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .account-card.contract .account-type {
+            color: #9b59b6;
+        }
+
+        .account-address {
+            font-family: monospace;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 15px;
+            word-break: break-all;
+        }
+
+        .account-field {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #2a2a4a;
+            font-size: 13px;
+        }
+
+        .account-field:last-child {
+            border-bottom: none;
+        }
+
+        .field-label {
+            color: #888;
+        }
+
+        /* 共识动画 */
+        .consensus-animation {
+            height: 300px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .miner-node {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #f7931a 0%, #ffb347 100%);
+            border-radius: 50%;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .miner-node:hover {
+            transform: scale(1.2);
+        }
+
+        .miner-node.validator {
+            background: linear-gradient(135deg, #627eea 0%, #8fa8f8 100%);
+        }
+
+        .miner-node.mining {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(247, 147, 26, 0.7); }
+            50% { box-shadow: 0 0 0 20px rgba(247, 147, 26, 0); }
+        }
+
+        .miner-node.validator.mining {
+            animation: pulseEth 1s infinite;
+        }
+
+        @keyframes pulseEth {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(98, 126, 234, 0.7); }
+            50% { box-shadow: 0 0 0 20px rgba(98, 126, 234, 0); }
+        }
+
+        .center-block {
+            width: 100px;
+            height: 100px;
+            background: #1a1a3a;
+            border: 3px solid #f7931a;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .center-block.eth {
+            border-color: #627eea;
+        }
+
+        .center-block span {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .center-block strong {
+            font-size: 18px;
+        }
+
+        /* 控制按钮 */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f7931a 0%, #ffb347 100%);
+            color: #000;
+            font-weight: 600;
+        }
+
+        .btn-primary.eth {
+            background: linear-gradient(135deg, #627eea 0%, #8fa8f8 100%);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(247, 147, 26, 0.4);
+        }
+
+        .btn-primary.eth:hover {
+            box-shadow: 0 5px 15px rgba(98, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #2a2a4a;
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: #3a3a5a;
+        }
+
+        /* EVM可视化 */
+        .evm-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .evm-component {
+            background: #1a1a3a;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .evm-component:hover {
+            border-color: #627eea;
+            transform: translateY(-5px);
+        }
+
+        .evm-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .evm-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .evm-desc {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* 状态树 */
+        .state-tree {
+            padding: 20px;
+        }
+
+        .tree-node {
+            margin-left: 30px;
+            padding: 10px;
+            border-left: 2px solid #627eea;
+            margin-bottom: 10px;
+        }
+
+        .tree-root {
+            margin-left: 0;
+            border-left: none;
+            background: #1a1a3a;
+            border-radius: 8px;
+        }
+
+        .tree-label {
+            font-weight: bold;
+            color: #627eea;
+            margin-bottom: 5px;
+        }
+
+        .tree-value {
+            font-family: monospace;
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* 信息提示 */
+        .info-tooltip {
+            position: absolute;
+            background: #1a1a3a;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            padding: 15px;
+            max-width: 300px;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .info-tooltip.show {
+            display: block;
+        }
+
+        /* 对比图表 */
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #2a2a4a;
+        }
+
+        .comparison-table th {
+            background: #1a1a3a;
+            color: #fff;
+        }
+
+        .comparison-table td:nth-child(2) {
+            color: #f7931a;
+        }
+
+        .comparison-table td:nth-child(3) {
+            color: #627eea;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 15px;
+            }
+
+            .nav-group {
+                display: flex;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .nav-item {
+                padding: 8px 12px;
+            }
+
+            .evm-container {
+                grid-template-columns: 1fr;
+            }
+
+            .utxo-diagram {
+                flex-direction: column;
+            }
+
+            .utxo-arrow {
+                transform: rotate(90deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏导航 -->
+        <div class="sidebar">
+            <h1>区块链可视化</h1>
+            
+            <div class="nav-group">
+                <h3>Bitcoin</h3>
+                <div class="nav-item active" data-section="btc-overview">概览</div>
+                <div class="nav-item" data-section="btc-blockchain">区块结构</div>
+                <div class="nav-item" data-section="btc-utxo">UTXO模型</div>
+                <div class="nav-item" data-section="btc-tx">交易流程</div>
+                <div class="nav-item" data-section="btc-pow">PoW共识</div>
+                <div class="nav-item" data-section="btc-network">网络拓扑</div>
+            </div>
+            
+            <div class="nav-group">
+                <h3>Ethereum</h3>
+                <div class="nav-item" data-section="eth-overview">概览</div>
+                <div class="nav-item" data-section="eth-blockchain">区块结构</div>
+                <div class="nav-item" data-section="eth-account">账户模型</div>
+                <div class="nav-item" data-section="eth-tx">交易流程</div>
+                <div class="nav-item" data-section="eth-pos">PoS共识</div>
+                <div class="nav-item" data-section="eth-evm">EVM虚拟机</div>
+                <div class="nav-item" data-section="eth-state">状态树</div>
+            </div>
+
+            <div class="nav-group">
+                <h3>对比</h3>
+                <div class="nav-item" data-section="comparison">BTC vs ETH</div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main">
+            <!-- BTC概览 -->
+            <div class="section active" id="btc-overview">
+                <h2 class="section-title">Bitcoin 运行机制</h2>
+                <p class="section-desc">比特币是第一个去中心化的数字货币，基于区块链技术和工作量证明共识机制</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>核心架构</div>
+                    <div class="flow-container">
+                        <div class="flow-step" onclick="showModal('btc-arch-1')">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>P2P网络层</h4>
+                                <p>去中心化的点对点网络，节点之间直接通信，无需中心服务器</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" onclick="showModal('btc-arch-2')">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>区块链数据层</h4>
+                                <p>链式数据结构，每个区块包含前一区块的哈希，形成不可篡改的链条</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" onclick="showModal('btc-arch-3')">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>共识层 (PoW)</h4>
+                                <p>工作量证明机制，矿工通过计算哈希竞争出块权</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" onclick="showModal('btc-arch-4')">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>脚本层</h4>
+                                <p>基于栈的脚本语言，用于定义交易的解锁条件</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>关键参数</div>
+                    <table class="comparison-table">
+                        <tr><th>参数</th><th>值</th></tr>
+                        <tr><td>出块时间</td><td>约10分钟</td></tr>
+                        <tr><td>区块大小</td><td>1MB (SegWit后约4MB)</td></tr>
+                        <tr><td>总量上限</td><td>2100万 BTC</td></tr>
+                        <tr><td>区块奖励</td><td>当前3.125 BTC (每4年减半)</td></tr>
+                        <tr><td>难度调整</td><td>每2016个区块</td></tr>
+                        <tr><td>共识算法</td><td>SHA-256 PoW</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BTC区块结构 -->
+            <div class="section" id="btc-blockchain">
+                <h2 class="section-title">Bitcoin 区块结构</h2>
+                <p class="section-desc">点击区块查看详细信息</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>区块链</div>
+                    <div class="blockchain-visual" id="btc-chain">
+                        <!-- 动态生成 -->
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-primary" onclick="addBlock('btc')">添加新区块</button>
+                        <button class="btn btn-secondary" onclick="resetChain('btc')">重置</button>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>区块头结构</div>
+                    <div class="flow-container">
+                        <div class="flow-step" onclick="showModal('btc-header-1')">
+                            <div class="step-number">80</div>
+                            <div class="step-content">
+                                <h4>区块头 (80字节)</h4>
+                                <p>Version(4) + PrevHash(32) + MerkleRoot(32) + Time(4) + Bits(4) + Nonce(4)</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" onclick="showModal('btc-header-2')">
+                            <div class="step-number">N</div>
+                            <div class="step-content">
+                                <h4>交易列表</h4>
+                                <p>包含Coinbase交易（矿工奖励）和普通转账交易</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BTC UTXO模型 -->
+            <div class="section" id="btc-utxo">
+                <h2 class="section-title">UTXO 交易模型</h2>
+                <p class="section-desc">未花费交易输出模型 - 比特币的核心交易机制</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>UTXO流转演示</div>
+                    <div class="utxo-diagram" id="utxo-demo">
+                        <div class="utxo-box input" onclick="showModal('utxo-input')">
+                            <div class="utxo-label">输入 UTXO</div>
+                            <div class="utxo-value">1.5 BTC</div>
+                        </div>
+                        <div class="utxo-arrow">→</div>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <div class="utxo-box output" onclick="showModal('utxo-output1')">
+                                <div class="utxo-label">输出1 (收款方)</div>
+                                <div class="utxo-value">1.0 BTC</div>
+                            </div>
+                            <div class="utxo-box output" onclick="showModal('utxo-output2')">
+                                <div class="utxo-label">输出2 (找零)</div>
+                                <div class="utxo-value">0.4999 BTC</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p style="text-align: center; color: #888; margin-top: 10px;">手续费: 0.0001 BTC (输入 - 输出总和)</p>
+                    <div class="controls" style="justify-content: center;">
+                        <button class="btn btn-primary" onclick="animateUTXO()">演示交易</button>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>UTXO特点</div>
+                    <div class="flow-container">
+                        <div class="flow-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>不可分割性</h4>
+                                <p>每个UTXO必须整体花费，不能只花费一部分</p>
+                            </div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>并行验证</h4>
+                                <p>每个UTXO独立验证，支持交易并行处理</p>
+                            </div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>隐私性</h4>
+                                <p>每次交易产生新地址，增加追踪难度</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BTC交易流程 -->
+            <div class="section" id="btc-tx">
+                <h2 class="section-title">Bitcoin 交易流程</h2>
+                <p class="section-desc">从发起交易到最终确认的完整流程</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>交易生命周期</div>
+                    <div class="flow-container" id="btc-tx-flow">
+                        <div class="flow-step" data-step="1">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>构建交易</h4>
+                                <p>选择UTXO作为输入，指定接收地址和金额，计算找零</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" data-step="2">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>签名交易</h4>
+                                <p>使用私钥对交易进行ECDSA签名，证明UTXO所有权</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" data-step="3">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>广播交易</h4>
+                                <p>将签名后的交易广播到P2P网络</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" data-step="4">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>进入内存池</h4>
+                                <p>节点验证交易有效性后放入mempool等待打包</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" data-step="5">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <h4>矿工打包</h4>
+                                <p>矿工从mempool选择交易打包进候选区块</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" data-step="6">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <h4>确认上链</h4>
+                                <p>区块被挖出后交易获得确认，6个确认后视为不可逆</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-primary" onclick="animateTxFlow('btc')">演示流程</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BTC PoW共识 -->
+            <div class="section" id="btc-pow">
+                <h2 class="section-title">PoW 工作量证明</h2>
+                <p class="section-desc">通过计算能力竞争出块权的共识机制</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>挖矿过程模拟</div>
+                    <div class="consensus-animation" id="pow-animation">
+                        <div class="miner-node" style="top: 50px; left: 100px;" data-miner="1">M1</div>
+                        <div class="miner-node" style="top: 50px; right: 100px;" data-miner="2">M2</div>
+                        <div class="miner-node" style="bottom: 50px; left: 100px;" data-miner="3">M3</div>
+                        <div class="miner-node" style="bottom: 50px; right: 100px;" data-miner="4">M4</div>
+                        <div class="center-block">
+                            <span>新区块</span>
+                            <strong id="pow-nonce">Nonce: 0</strong>
+                        </div>
+                    </div>
+                    <div class="controls" style="justify-content: center;">
+                        <button class="btn btn-primary" onclick="startMining()">开始挖矿</button>
+                        <button class="btn btn-secondary" onclick="stopMining()">停止</button>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>PoW原理</div>
+                    <div class="flow-container">
+                        <div class="flow-step" onclick="showModal('pow-1')">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>计算哈希</h4>
+                                <p>SHA256(SHA256(区块头))，不断改变Nonce值</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" onclick="showModal('pow-2')">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>难度目标</h4>
+                                <p>哈希值必须小于目标值（前N位为0）</p>
+                            </div>
+                        </div>
+                        <div class="flow-step" onclick="showModal('pow-3')">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>难度调整</h4>
+                                <p>每2016个区块调整一次，保持约10分钟出块</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BTC网络拓扑 -->
+            <div class="section" id="btc-network">
+                <h2 class="section-title">P2P 网络拓扑</h2>
+                <p class="section-desc">去中心化的点对点网络结构</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>网络节点</div>
+                    <div class="network-canvas">
+                        <canvas id="btc-network-canvas"></canvas>
+                    </div>
+                    <div class="controls" style="justify-content: center;">
+                        <button class="btn btn-primary" onclick="broadcastMessage('btc')">模拟广播</button>
+                        <button class="btn btn-secondary" onclick="resetNetwork('btc')">重置网络</button>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>节点类型</div>
+                    <div class="flow-container">
+                        <div class="flow-step">
+                            <div class="step-number">F</div>
+                            <div class="step-content">
+                                <h4>全节点 (Full Node)</h4>
+                                <p>存储完整区块链，独立验证所有交易和区块</p>
+                            </div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="step-number">L</div>
+                            <div class="step-content">
+                                <h4>轻节点 (SPV Node)</h4>
+                                <p>只存储区块头，通过Merkle证明验证交易</p>
+                            </div>
+                        </div>
+                        <div class="flow-step">
+                            <div class="step-number">M</div>
+                            <div class="step-content">
+                                <h4>矿工节点 (Mining Node)</h4>
+                                <p>参与挖矿的全节点，竞争出块权</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ETH概览 -->
+            <div class="section" id="eth-overview">
+                <h2 class="section-title eth-title">Ethereum 运行机制</h2>
+                <p class="section-desc">以太坊是可编程的区块链平台，支持智能合约和去中心化应用</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>核心架构</div>
+                    <div class="flow-container">
+                        <div class="flow-step eth" onclick="showModal('eth-arch-1')">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>P2P网络层</h4>
+                                <p>基于DevP2P协议，支持节点发现和数据传输</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" onclick="showModal('eth-arch-2')">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>共识层 (PoS)</h4>
+                                <p>权益证明机制，验证者质押ETH参与共识</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" onclick="showModal('eth-arch-3')">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>执行层 (EVM)</h4>
+                                <p>以太坊虚拟机，执行智能合约字节码</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" onclick="showModal('eth-arch-4')">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>数据层</h4>
+                                <p>世界状态树 + 交易树 + 收据树</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>关键参数</div>
+                    <table class="comparison-table">
+                        <tr><th>参数</th><th style="color: #627eea;">值</th></tr>
+                        <tr><td>出块时间</td><td>约12秒</td></tr>
+                        <tr><td>Gas上限</td><td>约30M Gas/区块</td></tr>
+                        <tr><td>总量上限</td><td>无上限 (通缩机制)</td></tr>
+                        <tr><td>最小质押</td><td>32 ETH</td></tr>
+                        <tr><td>共识算法</td><td>Proof of Stake</td></tr>
+                        <tr><td>最终确定</td><td>约13分钟 (2 epochs)</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ETH区块结构 -->
+            <div class="section" id="eth-blockchain">
+                <h2 class="section-title eth-title">Ethereum 区块结构</h2>
+                <p class="section-desc">以太坊区块包含更多状态信息</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>区块链</div>
+                    <div class="blockchain-visual" id="eth-chain">
+                        <!-- 动态生成 -->
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-primary eth" onclick="addBlock('eth')">添加新区块</button>
+                        <button class="btn btn-secondary" onclick="resetChain('eth')">重置</button>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>区块头字段</div>
+                    <div class="flow-container">
+                        <div class="flow-step eth" onclick="showModal('eth-header')">
+                            <div class="step-number">H</div>
+                            <div class="step-content">
+                                <h4>区块头</h4>
+                                <p>parentHash, stateRoot, transactionsRoot, receiptsRoot, logsBloom, difficulty, number, gasLimit, gasUsed, timestamp, extraData, baseFeePerGas...</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth">
+                            <div class="step-number">T</div>
+                            <div class="step-content">
+                                <h4>交易列表</h4>
+                                <p>包含所有已执行的交易</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth">
+                            <div class="step-number">U</div>
+                            <div class="step-content">
+                                <h4>Ommer区块头</h4>
+                                <p>叔块引用 (PoS后已废弃)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ETH账户模型 -->
+            <div class="section" id="eth-account">
+                <h2 class="section-title eth-title">账户模型</h2>
+                <p class="section-desc">以太坊使用账户/余额模型，支持两种账户类型</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>账户类型</div>
+                    <div class="account-model">
+                        <div class="account-card" onclick="showModal('eoa')">
+                            <div class="account-type">外部账户 (EOA)</div>
+                            <div class="account-address">0x742d35Cc6634C0532925a3b844Bc9e7595f...</div>
+                            <div class="account-field">
+                                <span class="field-label">Nonce</span>
+                                <span>5</span>
+                            </div>
+                            <div class="account-field">
+                                <span class="field-label">Balance</span>
+                                <span>2.5 ETH</span>
+                            </div>
+                            <div class="account-field">
+                                <span class="field-label">CodeHash</span>
+                                <span>空</span>
+                            </div>
+                            <div class="account-field">
+                                <span class="field-label">StorageRoot</span>
+                                <span>空</span>
+                            </div>
+                        </div>
+                        <div class="account-card contract" onclick="showModal('contract')">
+                            <div class="account-type">合约账户</div>
+                            <div class="account-address">0x1f9840a85d5aF5bf1D1762F925BDADdC4201F...</div>
+                            <div class="account-field">
+                                <span class="field-label">Nonce</span>
+                                <span>1</span>
+                            </div>
+                            <div class="account-field">
+                                <span class="field-label">Balance</span>
+                                <span>100 ETH</span>
+                            </div>
+                            <div class="account-field">
+                                <span class="field-label">CodeHash</span>
+                                <span>0x8f3...</span>
+                            </div>
+                            <div class="account-field">
+                                <span class="field-label">StorageRoot</span>
+                                <span>0x56e...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>账户模型 vs UTXO</div>
+                    <div class="flow-container">
+                        <div class="flow-step eth">
+                            <div class="step-number">+</div>
+                            <div class="step-content">
+                                <h4>优点</h4>
+                                <p>更直观的余额概念，节省存储空间，支持智能合约</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth">
+                            <div class="step-number">-</div>
+                            <div class="step-content">
+                                <h4>缺点</h4>
+                                <p>需要处理重放攻击(Nonce)，并行性较差，隐私性弱</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ETH交易流程 -->
+            <div class="section" id="eth-tx">
+                <h2 class="section-title eth-title">Ethereum 交易流程</h2>
+                <p class="section-desc">以太坊交易可以是转账或智能合约调用</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>交易生命周期</div>
+                    <div class="flow-container" id="eth-tx-flow">
+                        <div class="flow-step eth" data-step="1">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>构建交易</h4>
+                                <p>指定to, value, data, gasLimit, maxFeePerGas, maxPriorityFeePerGas</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" data-step="2">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>签名交易</h4>
+                                <p>使用私钥签名，包含chainId防止重放</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" data-step="3">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>广播交易</h4>
+                                <p>通过JSON-RPC发送到节点</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" data-step="4">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>进入内存池</h4>
+                                <p>节点验证后放入mempool</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" data-step="5">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <h4>验证者打包</h4>
+                                <p>被选中的验证者构建区块</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" data-step="6">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <h4>EVM执行</h4>
+                                <p>执行交易，更新世界状态</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" data-step="7">
+                            <div class="step-number">7</div>
+                            <div class="step-content">
+                                <h4>最终确定</h4>
+                                <p>经过2个epoch后获得最终确定性</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-primary eth" onclick="animateTxFlow('eth')">演示流程</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ETH PoS共识 -->
+            <div class="section" id="eth-pos">
+                <h2 class="section-title eth-title">PoS 权益证明</h2>
+                <p class="section-desc">通过质押ETH参与共识，取代能源密集型的PoW</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>验证者共识模拟</div>
+                    <div class="consensus-animation" id="pos-animation">
+                        <div class="miner-node validator" style="top: 50px; left: 100px;" data-validator="1">V1</div>
+                        <div class="miner-node validator" style="top: 50px; right: 100px;" data-validator="2">V2</div>
+                        <div class="miner-node validator" style="bottom: 50px; left: 100px;" data-validator="3">V3</div>
+                        <div class="miner-node validator" style="bottom: 50px; right: 100px;" data-validator="4">V4</div>
+                        <div class="center-block eth">
+                            <span>Slot</span>
+                            <strong id="pos-slot">0</strong>
+                        </div>
+                    </div>
+                    <div class="controls" style="justify-content: center;">
+                        <button class="btn btn-primary eth" onclick="startValidating()">开始验证</button>
+                        <button class="btn btn-secondary" onclick="stopValidating()">停止</button>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>PoS机制</div>
+                    <div class="flow-container">
+                        <div class="flow-step eth" onclick="showModal('pos-1')">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>质押成为验证者</h4>
+                                <p>存入32 ETH到存款合约，加入验证者队列</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" onclick="showModal('pos-2')">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>随机选择提议者</h4>
+                                <p>每个Slot随机选择一个验证者提议区块</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" onclick="showModal('pos-3')">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>委员会投票</h4>
+                                <p>验证者委员会对区块进行证明投票</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" onclick="showModal('pos-4')">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>最终确定</h4>
+                                <p>经过Casper FFG检查点机制确认</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>时间结构</div>
+                    <table class="comparison-table">
+                        <tr><th>单位</th><th style="color: #627eea;">说明</th></tr>
+                        <tr><td>Slot</td><td>12秒，每个Slot可以有一个区块</td></tr>
+                        <tr><td>Epoch</td><td>32个Slot (约6.4分钟)</td></tr>
+                        <tr><td>最终确定</td><td>2个Epoch后 (约13分钟)</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ETH EVM -->
+            <div class="section" id="eth-evm">
+                <h2 class="section-title eth-title">EVM 以太坊虚拟机</h2>
+                <p class="section-desc">图灵完备的执行环境，运行智能合约字节码</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>EVM架构</div>
+                    <div class="evm-container">
+                        <div class="evm-component" onclick="showModal('evm-stack')">
+                            <div class="evm-icon">[ ]</div>
+                            <div class="evm-name">Stack</div>
+                            <div class="evm-desc">256位栈，最大1024深度</div>
+                        </div>
+                        <div class="evm-component" onclick="showModal('evm-memory')">
+                            <div class="evm-icon">{ }</div>
+                            <div class="evm-name">Memory</div>
+                            <div class="evm-desc">临时线性内存</div>
+                        </div>
+                        <div class="evm-component" onclick="showModal('evm-storage')">
+                            <div class="evm-icon">DB</div>
+                            <div class="evm-name">Storage</div>
+                            <div class="evm-desc">永久键值存储</div>
+                        </div>
+                        <div class="evm-component" onclick="showModal('evm-code')">
+                            <div class="evm-icon">01</div>
+                            <div class="evm-name">Code</div>
+                            <div class="evm-desc">合约字节码</div>
+                        </div>
+                        <div class="evm-component" onclick="showModal('evm-gas')">
+                            <div class="evm-icon">G</div>
+                            <div class="evm-name">Gas</div>
+                            <div class="evm-desc">计算资源计量</div>
+                        </div>
+                        <div class="evm-component" onclick="showModal('evm-pc')">
+                            <div class="evm-icon">PC</div>
+                            <div class="evm-name">Program Counter</div>
+                            <div class="evm-desc">指令指针</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>执行流程</div>
+                    <div class="flow-container">
+                        <div class="flow-step eth">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>加载上下文</h4>
+                                <p>msg.sender, msg.value, calldata, gas</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>执行字节码</h4>
+                                <p>逐条执行操作码，扣除Gas</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>状态变更</h4>
+                                <p>修改Storage，发出Event</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>返回结果</h4>
+                                <p>RETURN返回数据或REVERT回滚</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ETH状态树 -->
+            <div class="section" id="eth-state">
+                <h2 class="section-title eth-title">世界状态树</h2>
+                <p class="section-desc">基于Merkle Patricia Trie的状态存储结构</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>状态树结构</div>
+                    <div class="state-tree">
+                        <div class="tree-node tree-root">
+                            <div class="tree-label">World State Root</div>
+                            <div class="tree-value">0x56e81f17...（每个区块都有唯一的状态根）</div>
+                        </div>
+                        <div class="tree-node">
+                            <div class="tree-label">Account State</div>
+                            <div class="tree-value">地址 -> {nonce, balance, storageRoot, codeHash}</div>
+                            <div class="tree-node">
+                                <div class="tree-label">Storage Trie</div>
+                                <div class="tree-value">slot -> value (合约存储)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="visual-container">
+                    <div class="visual-title eth"><span></span>三棵树</div>
+                    <div class="flow-container">
+                        <div class="flow-step eth" onclick="showModal('state-tree')">
+                            <div class="step-number">S</div>
+                            <div class="step-content">
+                                <h4>State Trie</h4>
+                                <p>存储所有账户状态，地址为键</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" onclick="showModal('tx-tree')">
+                            <div class="step-number">T</div>
+                            <div class="step-content">
+                                <h4>Transaction Trie</h4>
+                                <p>存储区块内所有交易，索引为键</p>
+                            </div>
+                        </div>
+                        <div class="flow-step eth" onclick="showModal('receipt-tree')">
+                            <div class="step-number">R</div>
+                            <div class="step-content">
+                                <h4>Receipt Trie</h4>
+                                <p>存储交易收据，包含日志和Gas使用</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 对比 -->
+            <div class="section" id="comparison">
+                <h2 class="section-title">BTC vs ETH 对比</h2>
+                <p class="section-desc">两大公链的核心差异</p>
+                
+                <div class="visual-container">
+                    <div class="visual-title"><span></span>核心对比</div>
+                    <table class="comparison-table">
+                        <tr>
+                            <th>特性</th>
+                            <th>Bitcoin</th>
+                            <th>Ethereum</th>
+                        </tr>
+                        <tr>
+                            <td>定位</td>
+                            <td>数字黄金/价值存储</td>
+                            <td>世界计算机/智能合约平台</td>
+                        </tr>
+                        <tr>
+                            <td>共识机制</td>
+                            <td>PoW (SHA-256)</td>
+                            <td>PoS (Casper)</td>
+                        </tr>
+                        <tr>
+                            <td>出块时间</td>
+                            <td>~10分钟</td>
+                            <td>~12秒</td>
+                        </tr>
+                        <tr>
+                            <td>交易模型</td>
+                            <td>UTXO</td>
+                            <td>Account/Balance</td>
+                        </tr>
+                        <tr>
+                            <td>脚本能力</td>
+                            <td>有限(非图灵完备)</td>
+                            <td>图灵完备(EVM)</td>
+                        </tr>
+                        <tr>
+                            <td>供应量</td>
+                            <td>2100万固定</td>
+                            <td>无上限(通缩机制)</td>
+                        </tr>
+                        <tr>
+                            <td>状态存储</td>
+                            <td>UTXO集合</td>
+                            <td>World State Trie</td>
+                        </tr>
+                        <tr>
+                            <td>智能合约</td>
+                            <td>有限支持</td>
+                            <td>完整支持</td>
+                        </tr>
+                        <tr>
+                            <td>能源消耗</td>
+                            <td>高(PoW)</td>
+                            <td>低(PoS)</td>
+                        </tr>
+                        <tr>
+                            <td>TPS</td>
+                            <td>~7</td>
+                            <td>~15-30 (L1)</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">详情</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- 动态内容 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 导航切换 ==========
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const section = this.dataset.section;
+                
+                // 更新导航状态
+                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                this.classList.add('active');
+                if (section.startsWith('eth')) {
+                    this.classList.add('eth');
+                }
+                
+                // 切换内容区
+                document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+                document.getElementById(section).classList.add('active');
+                
+                // 初始化对应内容
+                if (section === 'btc-blockchain') initBtcChain();
+                if (section === 'eth-blockchain') initEthChain();
+                if (section === 'btc-network') initNetwork('btc');
+            });
+        });
+
+        // ========== 区块链可视化 ==========
+        let btcBlocks = [];
+        let ethBlocks = [];
+
+        function initBtcChain() {
+            btcBlocks = [
+                { number: 0, hash: '000000000019d6', prevHash: '0000000000000000', txCount: 1, time: '2009-01-03' },
+                { number: 1, hash: '00000000839a8e', prevHash: '000000000019d6', txCount: 1, time: '2009-01-09' },
+                { number: 2, hash: '000000006a625f', prevHash: '00000000839a8e', txCount: 1, time: '2009-01-09' }
+            ];
+            renderChain('btc');
+        }
+
+        function initEthChain() {
+            ethBlocks = [
+                { number: 0, hash: '0xd4e56740f8', prevHash: '0x0000000000', txCount: 0, gasUsed: 0 },
+                { number: 1, hash: '0x88e96d4537', prevHash: '0xd4e56740f8', txCount: 0, gasUsed: 0 },
+                { number: 2, hash: '0xb495a1d7e6', prevHash: '0x88e96d4537', txCount: 1, gasUsed: 21000 }
+            ];
+            renderChain('eth');
+        }
+
+        function renderChain(type) {
+            const blocks = type === 'btc' ? btcBlocks : ethBlocks;
+            const container = document.getElementById(`${type}-chain`);
+            container.innerHTML = '';
+            
+            blocks.forEach((block, index) => {
+                if (index > 0) {
+                    const arrow = document.createElement('div');
+                    arrow.className = `block-arrow ${type === 'eth' ? 'eth' : ''}`;
+                    arrow.innerHTML = '→';
+                    container.appendChild(arrow);
+                }
+                
+                const blockEl = document.createElement('div');
+                blockEl.className = `block ${type === 'eth' ? 'eth-block' : ''}`;
+                blockEl.onclick = () => showBlockDetail(block, type);
+                blockEl.innerHTML = `
+                    <div class="block-header">${type === 'btc' ? 'BTC' : 'ETH'} Block</div>
+                    <div class="block-number">#${block.number}</div>
+                    <div class="block-info">
+                        Hash: ${block.hash.slice(0, 10)}...<br>
+                        ${type === 'btc' ? `Txs: ${block.txCount}` : `Gas: ${block.gasUsed.toLocaleString()}`}
+                    </div>
+                `;
+                container.appendChild(blockEl);
+            });
+        }
+
+        function addBlock(type) {
+            const blocks = type === 'btc' ? btcBlocks : ethBlocks;
+            const lastBlock = blocks[blocks.length - 1];
+            const newHash = '0x' + Math.random().toString(16).slice(2, 14);
+            
+            const newBlock = {
+                number: lastBlock.number + 1,
+                hash: newHash,
+                prevHash: lastBlock.hash,
+                txCount: Math.floor(Math.random() * 2000) + 100,
+                gasUsed: type === 'eth' ? Math.floor(Math.random() * 15000000) + 10000000 : 0,
+                time: new Date().toISOString().split('T')[0]
+            };
+            
+            blocks.push(newBlock);
+            renderChain(type);
+            
+            // 滚动到最新区块
+            const container = document.getElementById(`${type}-chain`);
+            container.scrollLeft = container.scrollWidth;
+        }
+
+        function resetChain(type) {
+            if (type === 'btc') initBtcChain();
+            else initEthChain();
+        }
+
+        function showBlockDetail(block, type) {
+            const isEth = type === 'eth';
+            showModal('block-detail', `区块 #${block.number} 详情`, `
+                <h4>区块哈希</h4>
+                <code>${block.hash}</code>
+                
+                <h4>前一区块哈希</h4>
+                <code>${block.prevHash}</code>
+                
+                <h4>区块高度</h4>
+                <p>${block.number}</p>
+                
+                ${isEth ? `
+                <h4>Gas使用</h4>
+                <p>${block.gasUsed.toLocaleString()} / 30,000,000</p>
+                ` : `
+                <h4>交易数量</h4>
+                <p>${block.txCount}</p>
+                `}
+                
+                <h4>时间戳</h4>
+                <p>${block.time || new Date().toISOString()}</p>
+            `, isEth);
+        }
+
+        // ========== UTXO动画 ==========
+        function animateUTXO() {
+            const boxes = document.querySelectorAll('.utxo-box');
+            boxes.forEach((box, i) => {
+                box.style.transform = 'scale(0.9)';
+                box.style.opacity = '0.5';
+            });
+            
+            setTimeout(() => {
+                boxes[0].style.transform = 'scale(1.1)';
+                boxes[0].style.opacity = '1';
+                boxes[0].style.boxShadow = '0 0 30px rgba(231, 76, 60, 0.5)';
+            }, 300);
+            
+            setTimeout(() => {
+                boxes[0].style.transform = 'scale(1)';
+                boxes[0].style.boxShadow = 'none';
+                boxes[1].style.transform = 'scale(1.1)';
+                boxes[1].style.opacity = '1';
+                boxes[1].style.boxShadow = '0 0 30px rgba(46, 204, 113, 0.5)';
+                boxes[2].style.transform = 'scale(1.1)';
+                boxes[2].style.opacity = '1';
+                boxes[2].style.boxShadow = '0 0 30px rgba(46, 204, 113, 0.5)';
+            }, 800);
+            
+            setTimeout(() => {
+                boxes.forEach(box => {
+                    box.style.transform = 'scale(1)';
+                    box.style.boxShadow = 'none';
+                });
+            }, 1500);
+        }
+
+        // ========== 交易流程动画 ==========
+        function animateTxFlow(type) {
+            const container = document.getElementById(`${type}-tx-flow`);
+            const steps = container.querySelectorAll('.flow-step');
+            
+            steps.forEach(step => step.classList.remove('active'));
+            
+            let currentStep = 0;
+            const interval = setInterval(() => {
+                if (currentStep > 0) {
+                    steps[currentStep - 1].classList.remove('active');
+                }
+                if (currentStep < steps.length) {
+                    steps[currentStep].classList.add('active');
+                    currentStep++;
+                } else {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        steps[steps.length - 1].classList.remove('active');
+                    }, 1000);
+                }
+            }, 800);
+        }
+
+        // ========== PoW挖矿动画 ==========
+        let miningInterval = null;
+        let nonce = 0;
+
+        function startMining() {
+            if (miningInterval) return;
+            
+            const miners = document.querySelectorAll('#pow-animation .miner-node');
+            const nonceDisplay = document.getElementById('pow-nonce');
+            
+            miners.forEach(m => m.classList.add('mining'));
+            
+            miningInterval = setInterval(() => {
+                nonce += Math.floor(Math.random() * 1000);
+                nonceDisplay.textContent = `Nonce: ${nonce}`;
+                
+                // 模拟找到区块
+                if (Math.random() < 0.02) {
+                    const winner = miners[Math.floor(Math.random() * miners.length)];
+                    miners.forEach(m => m.classList.remove('mining'));
+                    winner.style.transform = 'scale(1.5)';
+                    winner.style.boxShadow = '0 0 50px rgba(247, 147, 26, 0.8)';
+                    
+                    setTimeout(() => {
+                        winner.style.transform = 'scale(1)';
+                        winner.style.boxShadow = 'none';
+                        miners.forEach(m => m.classList.add('mining'));
+                        nonce = 0;
+                    }, 1500);
+                }
+            }, 50);
+        }
+
+        function stopMining() {
+            if (miningInterval) {
+                clearInterval(miningInterval);
+                miningInterval = null;
+            }
+            document.querySelectorAll('#pow-animation .miner-node').forEach(m => {
+                m.classList.remove('mining');
+            });
+        }
+
+        // ========== PoS验证动画 ==========
+        let validatingInterval = null;
+        let slot = 0;
+
+        function startValidating() {
+            if (validatingInterval) return;
+            
+            const validators = document.querySelectorAll('#pos-animation .miner-node');
+            const slotDisplay = document.getElementById('pos-slot');
+            
+            validatingInterval = setInterval(() => {
+                slot++;
+                slotDisplay.textContent = slot;
+                
+                // 随机选择提议者
+                const proposerIndex = slot % 4;
+                validators.forEach((v, i) => {
+                    v.classList.remove('mining');
+                    v.style.transform = 'scale(1)';
+                    v.style.boxShadow = 'none';
+                });
+                
+                validators[proposerIndex].classList.add('mining');
+                validators[proposerIndex].style.transform = 'scale(1.3)';
+                
+                // 其他验证者投票
+                setTimeout(() => {
+                    validators.forEach((v, i) => {
+                        if (i !== proposerIndex) {
+                            v.style.boxShadow = '0 0 20px rgba(46, 204, 113, 0.5)';
+                        }
+                    });
+                }, 500);
+            }, 2000);
+        }
+
+        function stopValidating() {
+            if (validatingInterval) {
+                clearInterval(validatingInterval);
+                validatingInterval = null;
+            }
+            document.querySelectorAll('#pos-animation .miner-node').forEach(v => {
+                v.classList.remove('mining');
+                v.style.transform = 'scale(1)';
+                v.style.boxShadow = 'none';
+            });
+        }
+
+        // ========== 网络拓扑 ==========
+        let networkNodes = [];
+        let networkAnimationId = null;
+
+        function initNetwork(type) {
+            const canvas = document.getElementById(`${type}-network-canvas`);
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = 400;
+            
+            // 初始化节点
+            networkNodes = [];
+            for (let i = 0; i < 15; i++) {
+                networkNodes.push({
+                    x: Math.random() * (canvas.width - 60) + 30,
+                    y: Math.random() * (canvas.height - 60) + 30,
+                    vx: (Math.random() - 0.5) * 0.5,
+                    vy: (Math.random() - 0.5) * 0.5,
+                    type: Math.random() < 0.3 ? 'miner' : (Math.random() < 0.5 ? 'full' : 'light'),
+                    active: false
+                });
+            }
+            
+            // 建立连接
+            networkNodes.forEach((node, i) => {
+                node.connections = [];
+                for (let j = 0; j < networkNodes.length; j++) {
+                    if (i !== j && Math.random() < 0.3) {
+                        node.connections.push(j);
+                    }
+                }
+            });
+            
+            drawNetwork(ctx, canvas);
+        }
+
+        function drawNetwork(ctx, canvas) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 画连接线
+            ctx.strokeStyle = '#2a2a4a';
+            ctx.lineWidth = 1;
+            networkNodes.forEach((node, i) => {
+                node.connections.forEach(j => {
+                    const target = networkNodes[j];
+                    ctx.beginPath();
+                    ctx.moveTo(node.x, node.y);
+                    ctx.lineTo(target.x, target.y);
+                    ctx.stroke();
+                });
+            });
+            
+            // 画节点
+            networkNodes.forEach(node => {
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, node.type === 'miner' ? 15 : (node.type === 'full' ? 12 : 8), 0, Math.PI * 2);
+                
+                if (node.active) {
+                    ctx.fillStyle = '#f7931a';
+                    ctx.shadowColor = '#f7931a';
+                    ctx.shadowBlur = 20;
+                } else {
+                    ctx.fillStyle = node.type === 'miner' ? '#f7931a' : (node.type === 'full' ? '#627eea' : '#888');
+                    ctx.shadowBlur = 0;
+                }
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                // 移动节点
+                node.x += node.vx;
+                node.y += node.vy;
+                
+                if (node.x < 20 || node.x > canvas.width - 20) node.vx *= -1;
+                if (node.y < 20 || node.y > canvas.height - 20) node.vy *= -1;
+            });
+            
+            networkAnimationId = requestAnimationFrame(() => drawNetwork(ctx, canvas));
+        }
+
+        function broadcastMessage(type) {
+            const startNode = Math.floor(Math.random() * networkNodes.length);
+            networkNodes[startNode].active = true;
+            
+            let wave = [startNode];
+            const visited = new Set([startNode]);
+            
+            const spread = () => {
+                const nextWave = [];
+                wave.forEach(i => {
+                    networkNodes[i].connections.forEach(j => {
+                        if (!visited.has(j)) {
+                            visited.add(j);
+                            nextWave.push(j);
+                            networkNodes[j].active = true;
+                        }
+                    });
+                });
+                
+                wave = nextWave;
+                if (wave.length > 0) {
+                    setTimeout(spread, 300);
+                } else {
+                    setTimeout(() => {
+                        networkNodes.forEach(n => n.active = false);
+                    }, 1000);
+                }
+            };
+            
+            setTimeout(spread, 300);
+        }
+
+        function resetNetwork(type) {
+            networkNodes.forEach(n => n.active = false);
+        }
+
+        // ========== 弹窗系统 ==========
+        const modalContent = {
+            'btc-arch-1': {
+                title: 'P2P网络层',
+                content: `
+                    <p>比特币使用去中心化的P2P网络架构：</p>
+                    <h4>节点发现</h4>
+                    <p>通过DNS种子和已知节点地址引导连接</p>
+                    <h4>消息协议</h4>
+                    <p>定义了version, verack, addr, inv, getdata, block, tx等消息类型</p>
+                    <h4>网络传播</h4>
+                    <p>使用Gossip协议，节点收到新交易/区块后向邻居节点转发</p>
+                `
+            },
+            'btc-arch-2': {
+                title: '区块链数据层',
+                content: `
+                    <h4>链式结构</h4>
+                    <p>每个区块头包含前一区块的SHA-256哈希，形成单向链接</p>
+                    <h4>Merkle树</h4>
+                    <p>区块内交易组织成Merkle树，根哈希存入区块头，支持SPV验证</p>
+                    <h4>不可篡改性</h4>
+                    <p>修改任意历史数据会导致后续所有区块哈希失效</p>
+                `
+            },
+            'btc-arch-3': {
+                title: 'PoW共识层',
+                content: `
+                    <h4>工作量证明</h4>
+                    <pre>找到nonce使得：
+SHA256(SHA256(block_header)) < target</pre>
+                    <h4>难度调整</h4>
+                    <p>每2016个区块（约2周）调整一次难度，保持约10分钟出块</p>
+                    <h4>最长链规则</h4>
+                    <p>节点始终选择累计工作量最大的链作为主链</p>
+                `
+            },
+            'btc-arch-4': {
+                title: '脚本层',
+                content: `
+                    <h4>Script语言</h4>
+                    <p>基于栈的简单脚本语言，非图灵完备，无循环</p>
+                    <h4>常见脚本类型</h4>
+                    <pre>P2PKH: OP_DUP OP_HASH160 <pubKeyHash> OP_EQUALVERIFY OP_CHECKSIG
+P2SH: OP_HASH160 <scriptHash> OP_EQUAL
+P2WPKH: SegWit原生隔离见证</pre>
+                    <h4>解锁流程</h4>
+                    <p>scriptSig + scriptPubKey在栈上执行，结果为真则有效</p>
+                `
+            },
+            'utxo-input': {
+                title: 'UTXO输入',
+                content: `
+                    <h4>输入结构</h4>
+                    <pre>{
+  "txid": "上一笔交易的哈希",
+  "vout": 输出索引,
+  "scriptSig": "解锁脚本",
+  "sequence": 序列号
+}</pre>
+                    <h4>引用关系</h4>
+                    <p>每个输入必须引用一个未花费的输出(UTXO)</p>
+                    <h4>签名验证</h4>
+                    <p>scriptSig提供签名和公钥，证明花费权</p>
+                `
+            },
+            'utxo-output1': {
+                title: 'UTXO输出',
+                content: `
+                    <h4>输出结构</h4>
+                    <pre>{
+  "value": 金额(聪),
+  "scriptPubKey": "锁定脚本"
+}</pre>
+                    <h4>锁定条件</h4>
+                    <p>scriptPubKey定义了花费该输出需满足的条件</p>
+                    <h4>新UTXO</h4>
+                    <p>输出被确认后成为新的UTXO，可在未来交易中花费</p>
+                `
+            },
+            'pow-1': {
+                title: '哈希计算',
+                content: `
+                    <h4>目标</h4>
+                    <p>找到一个nonce值，使区块头的双SHA-256哈希小于目标值</p>
+                    <h4>计算过程</h4>
+                    <pre>while True:
+    hash = SHA256(SHA256(header + nonce))
+    if hash < target:
+        break  # 找到有效区块
+    nonce += 1</pre>
+                    <h4>算力</h4>
+                    <p>当前全网算力约600 EH/s（每秒6×10^20次哈希）</p>
+                `
+            },
+            'eoa': {
+                title: '外部账户 (EOA)',
+                content: `
+                    <h4>特点</h4>
+                    <p>由私钥控制，可以发起交易</p>
+                    <h4>账户状态</h4>
+                    <pre>{
+  nonce: 已发送交易数,
+  balance: 余额(wei),
+  codeHash: keccak256(""),
+  storageRoot: 空树根
+}</pre>
+                    <h4>创建方式</h4>
+                    <p>生成私钥 → 推导公钥 → keccak256(公钥)[12:] = 地址</p>
+                `,
+                isEth: true
+            },
+            'contract': {
+                title: '合约账户',
+                content: `
+                    <h4>特点</h4>
+                    <p>由代码控制，不能主动发起交易，只能响应调用</p>
+                    <h4>账户状态</h4>
+                    <pre>{
+  nonce: 创建的合约数,
+  balance: 余额,
+  codeHash: keccak256(bytecode),
+  storageRoot: 存储树根
+}</pre>
+                    <h4>创建方式</h4>
+                    <p>通过交易部署，地址 = keccak256(rlp([sender, nonce]))[12:]</p>
+                `,
+                isEth: true
+            },
+            'evm-stack': {
+                title: 'EVM Stack',
+                content: `
+                    <h4>特性</h4>
+                    <p>256位字的栈结构，最大深度1024</p>
+                    <h4>操作</h4>
+                    <pre>PUSH1-PUSH32: 压入1-32字节
+POP: 弹出栈顶
+DUP1-DUP16: 复制栈中元素
+SWAP1-SWAP16: 交换栈中元素</pre>
+                    <h4>Gas成本</h4>
+                    <p>基本栈操作：3 Gas</p>
+                `,
+                isEth: true
+            },
+            'evm-memory': {
+                title: 'EVM Memory',
+                content: `
+                    <h4>特性</h4>
+                    <p>字节可寻址的线性内存，按32字节扩展</p>
+                    <h4>操作</h4>
+                    <pre>MLOAD: 读取32字节
+MSTORE: 写入32字节
+MSTORE8: 写入1字节</pre>
+                    <h4>Gas成本</h4>
+                    <p>扩展内存：3 Gas + 内存扩展费用</p>
+                `,
+                isEth: true
+            },
+            'evm-storage': {
+                title: 'EVM Storage',
+                content: `
+                    <h4>特性</h4>
+                    <p>永久存储，256位键值对，存储在State Trie中</p>
+                    <h4>操作</h4>
+                    <pre>SLOAD: 读取存储槽 - 2100 Gas (冷) / 100 Gas (热)
+SSTORE: 写入存储槽 - 最高20000 Gas</pre>
+                    <h4>布局</h4>
+                    <p>状态变量按声明顺序从slot 0开始存储</p>
+                `,
+                isEth: true
+            },
+            'evm-gas': {
+                title: 'Gas机制',
+                content: `
+                    <h4>作用</h4>
+                    <p>防止无限循环，合理分配计算资源</p>
+                    <h4>EIP-1559费用</h4>
+                    <pre>实际费用 = gasUsed × (baseFee + priorityFee)
+baseFee: 根据区块利用率动态调整
+priorityFee: 支付给验证者的小费</pre>
+                    <h4>Gas Limit</h4>
+                    <p>交易指定的最大Gas，未用完的部分退还</p>
+                `,
+                isEth: true
+            },
+            'pos-1': {
+                title: '质押成为验证者',
+                content: `
+                    <h4>要求</h4>
+                    <p>存入32 ETH到存款合约</p>
+                    <h4>激活流程</h4>
+                    <pre>1. 发送存款交易
+2. 等待约24小时进入激活队列
+3. 被协议激活后开始验证</pre>
+                    <h4>责任</h4>
+                    <p>运行验证者客户端，保持在线，诚实投票</p>
+                `,
+                isEth: true
+            },
+            'pos-2': {
+                title: '提议者选择',
+                content: `
+                    <h4>RANDAO</h4>
+                    <p>使用链上随机数确定每个Slot的提议者</p>
+                    <h4>选择概率</h4>
+                    <p>与质押的ETH数量成正比</p>
+                    <h4>职责</h4>
+                    <p>被选中的验证者构建并广播新区块</p>
+                `,
+                isEth: true
+            },
+            'state-tree': {
+                title: 'State Trie',
+                content: `
+                    <h4>结构</h4>
+                    <p>Modified Merkle Patricia Trie</p>
+                    <h4>键值</h4>
+                    <pre>Key: keccak256(address)
+Value: RLP([nonce, balance, storageRoot, codeHash])</pre>
+                    <h4>特点</h4>
+                    <p>支持高效的状态验证和增量更新</p>
+                `,
+                isEth: true
+            }
+        };
+
+        function showModal(id, title, content, isEth) {
+            const modal = document.getElementById('modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-body');
+            
+            if (modalContent[id]) {
+                modalTitle.textContent = modalContent[id].title;
+                modalBody.innerHTML = modalContent[id].content;
+                if (modalContent[id].isEth) {
+                    modalBody.classList.add('eth');
+                } else {
+                    modalBody.classList.remove('eth');
+                }
+            } else if (title && content) {
+                modalTitle.textContent = title;
+                modalBody.innerHTML = content;
+                if (isEth) {
+                    modalBody.classList.add('eth');
+                } else {
+                    modalBody.classList.remove('eth');
+                }
+            }
+            
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+
+        // 点击外部关闭弹窗
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // ESC关闭弹窗
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // 初始化
+        initBtcChain();
+    </script>
+</body>
+</html>
